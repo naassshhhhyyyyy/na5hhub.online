@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Christmas Tree</title>
-<meta name="search" content="A Christmas tree maker. Pick colors, a topper, gifts and ornaments, then save to get a link to your own tree. It has a countdown and falling snow.">
+<meta name="claude:search" content="A Christmas tree maker. Pick colors, a topper, gifts and ornaments, then save to get a link to your own tree. It has a countdown and falling snow.">
 <meta name="description" content="Open it to read your Christmas wish.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://na5hhub.com/">
@@ -83,7 +83,12 @@ input,textarea{width:100%;margin:6px 0;padding:10px;font:inherit;border:1px soli
 
 <script>
 const $ = id => document.getElementById(id);
-const PAGE = "https://claude.ai/artifact/HfJb2sEq7JA8qMNAtMDdFv";
+// Previews (such as claude.ai) aren’t a real web address, so links there use your domain.
+const LIVE = location.protocol.startsWith("http");
+const SITE = LIVE ? location.origin + location.pathname : "https://na5hhub.com/";
+function setUrl(query) {
+  try { history.replaceState(null, "", location.pathname + query); } catch {}
+}
 const XMAS = new Date(2026, 11, 25);
 const OPT = {
   tree: ["Tree color", ["#285d41", "#1f6f78", "#e8eef0", "#c2577f", "#4b3f72"]],
@@ -95,28 +100,32 @@ const OPT = {
 };
 const KEYS = Object.keys(OPT);
 let pick, orns, name, to = "", wish = "";
-const enc = s => [...new TextEncoder().encode(s)].map(n => n.toString(16).padStart(2, "0")).join("") || "0";
-const dec = h => new TextDecoder().decode(new Uint8Array((String(h || "").match(/../g) || []).map(x => parseInt(x, 16))));
-
 function reset() { pick = { tree: 0, orn: 0, top: 0, gifts: 1, wrap: 0, lights: 0 }; orns = []; name = to = wish = ""; }
 
-// The whole design lives in the link: tree-<choices>-<ornaments>-<name>
-const hex = n => n.toString(16).padStart(2, "0");
-const encode = () => ["tree", KEYS.map(k => pick[k]).join(""),
-  orns.map(o => hex(o.x) + hex(o.y) + o.t).join("") || "0",
-  enc(name), enc(to), enc(wish)].join("-");
+// The design is packed into bytes, then base64url: ?t=...
+const size = k => OPT[k][1].length;
+function encode() {
+  let n = KEYS.reduce((a, k) => a * size(k) + pick[k], 0);
+  const bytes = [n >> 8, n & 255, orns.length];
+  orns.forEach(o => bytes.push(o.x, o.y, o.t));
+  bytes.push(...new TextEncoder().encode([name, to, wish].join("\0").replace(/\0+$/, "")));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
 
-function decode(h) {
-  const m = h.match(/^tree-(\d{6})-([0-9a-f]+)-([0-9a-f]+)(?:-([0-9a-f]+)-([0-9a-f]+))?$/);
-  if (!m) return false;
-  reset();
-  KEYS.forEach((k, i) => { if (OPT[k][1][m[1][i]] !== undefined) pick[k] = +m[1][i]; });
-  orns = (m[2].match(/[0-9a-f]{4}[0-6]/g) || []).slice(0, 40)
-    .map(o => ({ x: parseInt(o.slice(0, 2), 16), y: parseInt(o.slice(2, 4), 16), t: +o[4] }));
-  name = dec(m[3]).slice(0, 24);
-  to = dec(m[4]).slice(0, 24);
-  wish = dec(m[5]).slice(0, 200);
-  return true;
+function decode(code) {
+  try {
+    const b = Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    if (b.length < 3 || b[2] > 40 || b.length < 3 + b[2] * 3) return false;
+    reset();
+    let n = b[0] * 256 + b[1];
+    [...KEYS].reverse().forEach(k => { pick[k] = n % size(k); n = Math.floor(n / size(k)); });
+    for (let i = 3; i < 3 + b[2] * 3; i += 3) if (b[i + 2] < size("orn")) orns.push({ x: b[i], y: b[i + 1], t: b[i + 2] });
+    const text = new TextDecoder().decode(b.slice(3 + b[2] * 3)).split("\0");
+    name = (text[0] || "").slice(0, 24);
+    to = (text[1] || "").slice(0, 24);
+    wish = (text[2] || "").slice(0, 200);
+    return true;
+  } catch { return false; }
 }
 
 const val = k => OPT[k][1][pick[k]];
@@ -168,10 +177,7 @@ for (const k of KEYS) {
 
 function changed() { $("share").hidden = true; render(); }
 
-function load() {
-  draft = false;
-  const shared = decode(location.hash.slice(1));
-  if (!shared) reset();
+function show() {
   document.body.classList.add("viewing");
   $("own").hidden = false;
   $("share").hidden = true;
@@ -179,6 +185,13 @@ function load() {
   $("to").value = to;
   $("wish").value = wish;
   render();
+}
+
+function load() {
+  reset();
+  const code = new URLSearchParams(location.search).get("t");
+  if (code) decode(code);
+  show();
 }
 
 $("tree").onclick = e => {
@@ -193,7 +206,7 @@ $("tree").onclick = e => {
 };
 $("undo").onclick = () => { orns.pop(); changed(); };
 $("name").oninput = () => { name = $("name").value.trim(); changed(); };
-$("own").onclick = () => { history.replaceState(null, "", location.pathname + location.search);
+$("own").onclick = () => { setUrl("");
   if (!draft) {
     reset();
     $("name").value = $("to").value = $("wish").value = "";
@@ -213,16 +226,14 @@ $("close").onclick = () => {
 $("to").oninput = () => { to = $("to").value.trim(); changed(); };
 $("wish").oninput = () => { wish = $("wish").value.trim(); changed(); };
 $("save").onclick = async () => {
-  const code = encode();
-  const base = window.claude ? PAGE : location.href.split("#")[0];
-  history.replaceState(null, "", "#" + code);
-  $("link").value = base + "#" + code;
+  const query = "?t=" + encode();
+  setUrl(query);
+  $("link").value = SITE + query;
   $("share").hidden = false;
   try { await navigator.clipboard.writeText($("link").value); $("status").textContent = "Link copied! Send it to your friends."; }
   catch { $("link").select(); $("status").textContent = "Copy your link below."; }
 };
 
-addEventListener("hashchange", load);
 load();
 
 function tick() {
