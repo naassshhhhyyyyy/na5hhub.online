@@ -48,7 +48,7 @@ input,textarea{width:100%;margin:6px 0;padding:10px;font:inherit;border:1px soli
 #tree{cursor:pointer;touch-action:manipulation}
 .viewing #tree{cursor:default}
 #greet{background:var(--card);border-radius:16px;padding:4px 18px;margin:12px 0;overflow-wrap:anywhere}
-#wishText{white-space:pre-wrap}
+#wishText{white-space:pre-wrap;max-height:40vh;overflow-y:auto;overscroll-behavior:contain;padding-right:6px}
 </style>
 </head>
 <body>
@@ -56,7 +56,7 @@ input,textarea{width:100%;margin:6px 0;padding:10px;font:inherit;border:1px soli
 <main>
   <h1 id="title">My Christmas Tree</h1>
   <p id="countdown"></p>
-  <div id="greet" hidden><h2 id="hello"></h2><p id="wishText"></p><p id="from"></p></div>
+  <div id="greet" hidden><h2 id="hello"></h2><p id="wishText" tabindex="0"></p><p id="from"></p></div>
 
   <svg id="tree" viewBox="0 0 200 230" role="img" aria-label="Decorated Christmas tree">
     <rect x="88" y="190" width="24" height="34" fill="#7a5033"/>
@@ -70,7 +70,7 @@ input,textarea{width:100%;margin:6px 0;padding:10px;font:inherit;border:1px soli
   <div id="editor">
     <input id="name" maxlength="24" placeholder="Your name" aria-label="Your name">
     <input id="to" maxlength="24" placeholder="Send to (their name)" aria-label="Their name">
-    <textarea id="wish" rows="3" maxlength="200" placeholder="Your Christmas wish for them" aria-label="Your wish"></textarea>
+    <textarea id="wish" rows="3" placeholder="Your Christmas wish for them" aria-label="Your wish"></textarea>
     <div id="options"></div>
     <button class="btn ghost" id="undo">Undo ornament</button>
     <button class="btn" id="save">Save and get my link</button>
@@ -123,7 +123,7 @@ function decode(code) {
     const text = new TextDecoder().decode(b.slice(3 + b[2] * 3)).split("\0");
     name = (text[0] || "").slice(0, 24);
     to = (text[1] || "").slice(0, 24);
-    wish = (text[2] || "").slice(0, 200);
+    wish = (text[2] || "");
     return true;
   } catch { return false; }
 }
@@ -232,6 +232,7 @@ $("save").onclick = async () => {
   $("share").hidden = false;
   try { await navigator.clipboard.writeText($("link").value); $("status").textContent = "Link copied! Send it to your friends."; }
   catch { $("link").select(); $("status").textContent = "Copy your link below."; }
+  if ($("link").value.length > 6000) $("status").textContent += " Warning: this link is very long and may not open. Please shorten your message.";
 };
 
 load();
