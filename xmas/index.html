@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Christmas Tree</title>
+<meta name="search" content="A Christmas tree maker. Pick colors, a topper, gifts and ornaments, then save to get a link to your own tree. It has a countdown and falling snow.">
+<meta name="description" content="Open it to read your Christmas wish.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://na5hhub.com/">
+<meta property="og:title" content="Merry Christmas! Someone sent you a greeting">
+<meta property="og:description" content="Open it to read your Christmas wish.">
+<meta property="og:image" content="https://na5hhub.com/thumbnail.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://YOURDOMAIN.com/thumbnail.png">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#dedfda;--card:#f7f6f1;--ink:#1f2d25;--red:#b8362f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14201b;--card:#1f2f28;--ink:#eef0e8;--red:#d9524a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14201b;--card:#1f2f28;--ink:#eef0e8;--red:#d9524a}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fraunces,Georgia,serif;text-align:center}
+main{max-width:520px;margin:auto;padding:24px 16px}
+h1{margin:0;font-size:2.2rem}
+p{margin:.4em 0}
+svg{width:100%;max-width:340px;display:block;margin:12px auto -8px}
+.light{animation:tw 1.6s infinite alternate}
+.light:nth-of-type(2n){animation-delay:.8s}
+@keyframes tw{to{opacity:.25}}
+#gifts{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:8px;min-height:64px;border-bottom:4px solid #fff8;padding:0 0 4px}
+.gift{width:var(--s);height:var(--s);border:0;border-radius:4px;background:linear-gradient(90deg,transparent 42%,#f2d27a 42% 58%,transparent 58%),linear-gradient(transparent 42%,#f2d27a 42% 58%,transparent 58%),var(--c);position:relative;transition:transform .2s}
+.gift::before{pointer-events:none;content:"🎀";position:absolute;top:-15px;left:0;right:0;font-size:18px}
+.btn{font:700 1rem Fraunces,Georgia,serif;background:var(--red);color:#fff;border:0;border-radius:99px;padding:12px 28px;margin:16px 4px 0;cursor:pointer}
+.ghost{background:none;color:var(--ink);border:1px solid}
+dialog{background:var(--card);color:var(--ink);border:0;border-radius:16px;width:min(92vw,380px);padding:22px}
+dialog::backdrop{background:#0009}
+input,textarea{width:100%;margin:6px 0;padding:10px;font:inherit;border:1px solid #8886;border-radius:8px;background:var(--bg);color:var(--ink)}
+.colors button{width:32px;height:32px;border-radius:50%;border:3px solid transparent;margin:4px;cursor:pointer}
+.colors button[aria-pressed="true"]{border-color:var(--ink)}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#msg{white-space:pre-wrap;overflow-wrap:anywhere}
+.row{margin:10px 0}.row b{display:block;font-size:.9rem}
+.row button{min-width:38px;height:38px;margin:3px;border-radius:19px;border:2px solid #8886;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}
+.row button[aria-pressed="true"]{border:3px solid var(--ink)}
+.viewing #editor,.viewing #hint{display:none}
+#tree{cursor:pointer;touch-action:manipulation}
+.viewing #tree{cursor:default}
+#greet{background:var(--card);border-radius:16px;padding:4px 18px;margin:12px 0;overflow-wrap:anywhere}
+#wishText{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main>
+  <h1 id="title">My Christmas Tree</h1>
+  <p id="countdown"></p>
+  <div id="greet" hidden><h2 id="hello"></h2><p id="wishText"></p><p id="from"></p></div>
+
+  <svg id="tree" viewBox="0 0 200 230" role="img" aria-label="Decorated Christmas tree">
+    <rect x="88" y="190" width="24" height="34" fill="#7a5033"/>
+    <g id="leaves"><path d="M100 30 148 95H52Z"/><path d="M100 60 165 145H35Z" opacity=".9"/><path d="M100 100 182 200H18Z"/></g>
+    <text id="top" x="100" y="40" font-size="30" text-anchor="middle"></text>
+    <g id="lights"></g><g id="orns"></g>
+  </svg>
+
+  <div id="gifts"></div>
+  <p id="hint">Tap the tree to hang an ornament.</p>
+  <div id="editor">
+    <input id="name" maxlength="24" placeholder="Your name" aria-label="Your name">
+    <input id="to" maxlength="24" placeholder="Send to (their name)" aria-label="Their name">
+    <textarea id="wish" rows="3" maxlength="200" placeholder="Your Christmas wish for them" aria-label="Your wish"></textarea>
+    <div id="options"></div>
+    <button class="btn ghost" id="undo">Undo ornament</button>
+    <button class="btn" id="save">Save and get my link</button>
+    <button class="btn ghost" id="close">✕ Close</button>
+  </div>
+  <button class="btn" id="own">Create yours 🎄</button>
+  <div id="share" hidden><p id="status" role="status"></p><input id="link" readonly aria-label="Your tree link"></div>
+  <button class="btn ghost" id="music" aria-pressed="false">♪ Chimes</button>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const PAGE = "https://claude.ai/artifact/HfJb2sEq7JA8qMNAtMDdFv";
+const XMAS = new Date(2026, 11, 25);
+const OPT = {
+  tree: ["Tree color", ["#285d41", "#1f6f78", "#e8eef0", "#c2577f", "#4b3f72"]],
+  orn: ["Ornament", ["🔴", "🔵", "🟡", "❄️", "🍬", "🔔", "❤️"]],
+  top: ["Topper", ["⭐", "👼", "❤️", "❄️", "👑"]],
+  gifts: ["Gifts", [3, 5, 8, 11]],
+  wrap: ["Gift wrap", ["#b8362f", "#2f6b4a", "#3b5b92", "#8a4f7d", "#c9772b"]],
+  lights: ["Lights", ["#ffd66b", "#ff6b6b", "#7fd4ff", "#ffffff"]]
+};
+const KEYS = Object.keys(OPT);
+let pick, orns, name, to = "", wish = "";
+const enc = s => [...new TextEncoder().encode(s)].map(n => n.toString(16).padStart(2, "0")).join("") || "0";
+const dec = h => new TextDecoder().decode(new Uint8Array((String(h || "").match(/../g) || []).map(x => parseInt(x, 16))));
+
+function reset() { pick = { tree: 0, orn: 0, top: 0, gifts: 1, wrap: 0, lights: 0 }; orns = []; name = to = wish = ""; }
+
+// The whole design lives in the link: tree-<choices>-<ornaments>-<name>
+const hex = n => n.toString(16).padStart(2, "0");
+const encode = () => ["tree", KEYS.map(k => pick[k]).join(""),
+  orns.map(o => hex(o.x) + hex(o.y) + o.t).join("") || "0",
+  enc(name), enc(to), enc(wish)].join("-");
+
+function decode(h) {
+  const m = h.match(/^tree-(\d{6})-([0-9a-f]+)-([0-9a-f]+)(?:-([0-9a-f]+)-([0-9a-f]+))?$/);
+  if (!m) return false;
+  reset();
+  KEYS.forEach((k, i) => { if (OPT[k][1][m[1][i]] !== undefined) pick[k] = +m[1][i]; });
+  orns = (m[2].match(/[0-9a-f]{4}[0-6]/g) || []).slice(0, 40)
+    .map(o => ({ x: parseInt(o.slice(0, 2), 16), y: parseInt(o.slice(2, 4), 16), t: +o[4] }));
+  name = dec(m[3]).slice(0, 24);
+  to = dec(m[4]).slice(0, 24);
+  wish = dec(m[5]).slice(0, 200);
+  return true;
+}
+
+const val = k => OPT[k][1][pick[k]];
+function svgEl(tag, attrs) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+function render() {
+  $("title").textContent = name ? name + "’s Christmas Tree" : "My Christmas Tree";
+  $("greet").hidden = !(to || wish);
+  $("hello").textContent = "Merry Christmas" + (to ? ", " + to : "") + "! 🎅";
+  $("wishText").textContent = wish;
+  $("from").textContent = name ? "From " + name : "";
+  $("leaves").setAttribute("fill", val("tree"));
+  $("top").textContent = val("top");
+  $("lights").replaceChildren(...[[88,75],[117,88],[70,132],[105,122],[134,138],[50,186],[95,170],[148,184]]
+    .map(([cx, cy]) => svgEl("circle", { cx, cy, r: 4, fill: val("lights"), class: "light" })));
+  $("orns").replaceChildren(...orns.map(o => {
+    const t = svgEl("text", { x: o.x, y: o.y, "font-size": 13, "text-anchor": "middle", "dominant-baseline": "central" });
+    t.textContent = OPT.orn[1][o.t];
+    return t;
+  }));
+  $("gifts").replaceChildren(...Array.from({ length: val("gifts") }, (_, i) => {
+    const g = document.createElement("span");
+    g.className = "gift";
+    g.style.setProperty("--c", i % 3 ? OPT.wrap[1][(pick.wrap + i) % 5] : val("wrap"));
+    g.style.setProperty("--s", 34 + (i * 13) % 22 + "px");
+    return g;
+  }));
+  document.querySelectorAll("[data-k]").forEach(b => b.setAttribute("aria-pressed", pick[b.dataset.k] == b.dataset.i));
+}
+
+for (const k of KEYS) {
+  const row = document.createElement("div");
+  row.className = "row";
+  row.append(Object.assign(document.createElement("b"), { textContent: OPT[k][0] }));
+  OPT[k][1].forEach((v, i) => {
+    const b = document.createElement("button");
+    b.dataset.k = k; b.dataset.i = i;
+    if (String(v)[0] === "#") { b.style.background = v; b.setAttribute("aria-label", OPT[k][0] + " " + (i + 1)); }
+    else b.textContent = v;
+    b.onclick = () => { pick[k] = i; changed(); };
+    row.append(b);
+  });
+  $("options").append(row);
+}
+
+function changed() { $("share").hidden = true; render(); }
+
+function load() {
+  draft = false;
+  const shared = decode(location.hash.slice(1));
+  if (!shared) reset();
+  document.body.classList.add("viewing");
+  $("own").hidden = false;
+  $("share").hidden = true;
+  $("name").value = name;
+  $("to").value = to;
+  $("wish").value = wish;
+  render();
+}
+
+$("tree").onclick = e => {
+  if (document.body.classList.contains("viewing")) return;
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($("tree").getScreenCTM().inverse());
+  const x = Math.round(p.x), y = Math.round(p.y);
+  // only inside the leaves
+  if (y < 45 || y > 198 || Math.abs(x - 100) > (y - 30) * .5) return;
+  if (orns.length >= 40) return;
+  orns.push({ x, y, t: pick.orn });
+  changed();
+};
+$("undo").onclick = () => { orns.pop(); changed(); };
+$("name").oninput = () => { name = $("name").value.trim(); changed(); };
+$("own").onclick = () => { history.replaceState(null, "", location.pathname + location.search);
+  if (!draft) {
+    reset();
+    $("name").value = $("to").value = $("wish").value = "";
+  }
+  document.body.classList.remove("viewing");
+  $("own").hidden = true;
+  changed();
+};
+
+let draft = false;
+$("close").onclick = () => {
+  draft = true;
+  document.body.classList.add("viewing");
+  $("own").hidden = false;
+  $("share").hidden = true;
+};
+$("to").oninput = () => { to = $("to").value.trim(); changed(); };
+$("wish").oninput = () => { wish = $("wish").value.trim(); changed(); };
+$("save").onclick = async () => {
+  const code = encode();
+  const base = window.claude ? PAGE : location.href.split("#")[0];
+  history.replaceState(null, "", "#" + code);
+  $("link").value = base + "#" + code;
+  $("share").hidden = false;
+  try { await navigator.clipboard.writeText($("link").value); $("status").textContent = "Link copied! Send it to your friends."; }
+  catch { $("link").select(); $("status").textContent = "Copy your link below."; }
+};
+
+addEventListener("hashchange", load);
+load();
+
+function tick() {
+  const s = Math.max(0, Math.floor((XMAS - Date.now()) / 1000));
+  $("countdown").textContent = s
+    ? `Christmas in ${Math.floor(s / 86400)}d ${Math.floor(s / 3600) % 24}h ${Math.floor(s / 60) % 60}m ${s % 60}s`
+    : "Merry Christmas! 🎄";
+}
+tick(); setInterval(tick, 1000);
+
+// Gentle random chimes (no audio files needed)
+let audio, timer;
+$("music").onclick = () => {
+  if (timer) { clearInterval(timer); timer = null; }
+  else {
+    audio = audio || new AudioContext();
+    audio.resume();
+    const notes = [523, 587, 659, 784, 880, 1047];
+    timer = setInterval(() => {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+      o.frequency.value = notes[Math.floor(Math.random() * notes.length)];
+      g.gain.setValueAtTime(.08, t);
+      g.gain.exponentialRampToValueAtTime(.001, t + 1.2);
+      o.connect(g).connect(audio.destination);
+      o.start(t); o.stop(t + 1.2);
+    }, 450);
+  }
+  $("music").setAttribute("aria-pressed", !!timer);
+  $("music").textContent = timer ? "♪ Stop chimes" : "♪ Chimes";
+};
+
+// Snow
+const cv = $("snow"), cx = cv.getContext("2d");
+const flakes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 2.5 + 1 }));
+function snow() {
+  cv.width = innerWidth; cv.height = innerHeight;
+  cx.fillStyle = "#fff";
+  for (const f of flakes) {
+    f.y = (f.y + f.r / 2000) % 1;
+    cx.beginPath();
+    cx.arc(f.x * cv.width + Math.sin(f.y * 12 + f.r) * 12, f.y * cv.height, f.r, 0, 7);
+    cx.fill();
+  }
+  requestAnimationFrame(snow);
+}
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) snow();
+</script>
+</body>
+</html>
